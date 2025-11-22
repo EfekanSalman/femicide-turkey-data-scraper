@@ -81,6 +81,7 @@ def scrape_anitsayac():
     for element in all_elements:
         text = element.get_text(strip=True)
 
+        # Check for year headers to update context
         if text.isdigit() and 2008 <= int(text) <= 2025:
             current_year = text
             continue
@@ -99,7 +100,7 @@ def scrape_anitsayac():
 
             data_list.append({
                 'Name': name,
-                'Year': current_year,
+                'Year': current_year,  # This value is now considered temporary/unreliable
                 'Source_Link': full_link
             })
 
@@ -124,7 +125,7 @@ def scrape_anitsayac():
                 if det_resp.status_code == 200:
                     det_soup = BeautifulSoup(det_resp.content, 'html.parser')
                     details = parse_detail_page(det_soup)
-                    item.update(details)  # Merge new details into the item
+                    item.update(details)  # Merge new details into the item (including reliable 'Date')
                 else:
                     item['Details_Raw'] = f"Error: Status {det_resp.status_code}"
 
@@ -146,6 +147,46 @@ def scrape_anitsayac():
     finally:
         # Final Save
         df = pd.DataFrame(detailed_data)
+
+        # --- DATA CLEANUP: FIX FLAWED 'Year' COLUMN ---
+        if 'Date' in df.columns:
+            print("Correcting 'Year' column using reliable 'Date' data...")
+            # 1. Convert 'Date' column (in DD/MM/YYYY string format) to datetime objects
+            df['Corrected_Date'] = pd.to_datetime(df['Date'], format='%d/%m/%Y', errors='coerce')
+
+            # 2. Extract the correct year and overwrite the potentially flawed 'Year' column
+            # Fill NaNs (where date parsing failed) with 0 and convert to integer
+            df['Year'] = df['Corrected_Date'].dt.year.fillna(0).astype(int)
+
+            # 3. Drop the temporary datetime column used for calculation
+            df.drop(columns=['Corrected_Date'], inplace=True)
+
+        # --- TRANSLATION BLOCK START ---
+        print("Translating key columns to English...")
+
+        # Age Mapping
+        age_map = {"Reşit": "Adult", "Reşit Değil": "Minor", "Bilinmiyor": "Unknown"}
+        if 'Age' in df.columns:
+            df['Age'] = df['Age'].map(age_map).fillna(df['Age'])
+
+        # Perpetrator Mapping (Common terms)
+        perp_map = {
+            "Koca": "Husband", "Eşi": "Spouse", "Erkek Arkadaş": "Boyfriend",
+            "Eski Koca": "Ex-Husband", "Baba": "Father", "Oğul": "Son",
+            "Tanıdık": "Acquaintance", "Akraba": "Relative", "Bilinmiyor": "Unknown"
+        }
+        if 'Perpetrator' in df.columns:
+            df['Perpetrator'] = df['Perpetrator'].map(perp_map).fillna(df['Perpetrator'])
+
+        # Reason Mapping
+        reason_map = {
+            "Şüpheli": "Suspicious Death", "Boşanmak istemesi": "Wanting Divorce",
+            "Kıskançlık": "Jealousy", "Reddedilme": "Rejection"
+        }
+        if 'Reason' in df.columns:
+            df['Reason'] = df['Reason'].map(reason_map).fillna(df['Reason'])
+        # --- TRANSLATION BLOCK END ---
+
         df.to_csv(filename, index=False, encoding='utf-8-sig')
         print(f"\n\nDone! {len(detailed_data)} records saved to {filename}")
 
