@@ -14,7 +14,7 @@ def translate_csv():
 
     print("Translating columns...")
 
-    # --- 1. AGE TRANSLATION (Requested) ---
+    # --- 1. AGE TRANSLATION ---
     # Maps Turkish values to English.
     # If a value isn't in the list (like a specific number "25"), it stays as "25".
     age_mapping = {
@@ -42,7 +42,8 @@ def translate_csv():
         "Yabancı": "Stranger",
         "Hırsız": "Thief",
         "Erkek Kardeş": "Brother",
-        "Abi": "Brother (Older)"
+        "Abi": "Brother (Older)",
+        "Ağabey": "Brother (Older)"  # Added for completeness/robustness
     }
     if 'Perpetrator' in df.columns:
         df['Perpetrator'] = df['Perpetrator'].map(perp_mapping).fillna(df['Perpetrator'])
