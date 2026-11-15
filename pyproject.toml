@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "femicide-turkey-data-scraper"
+version = "0.2.0"
+description = "Scrape and translate the femicide records published by anitsayac.com into analysis-ready CSV files."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "pandas~=2.3",
+    "requests~=2.32",
+    "urllib3~=2.5",
+    "beautifulsoup4~=4.14",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+femicide-scrape = "femicide_scraper.scraper:main"
+femicide-translate = "femicide_scraper.translate:main"
+
+[tool.setuptools]
+packages = ["femicide_scraper"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
